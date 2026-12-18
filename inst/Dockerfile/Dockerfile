@@ -32,7 +32,7 @@ RUN R -e "install.packages(c('devtools', 'pkgbuild', 'pkgload', 'rcmdcheck'), re
 # Install GitHub packages
 RUN R -e "remotes::install_github('ornelles/EBImageExtra', dependencies = TRUE, force = TRUE)"
 RUN R -e "remotes::install_github('r-spatial/sf', dependencies = TRUE, force = TRUE)"
-RUN R -e "remotes::install_github('qBioTurin/FORGE4FLAME@f4fv2.0', force=TRUE)"
+RUN R -e "remotes::install_github('qBioTurin/FORGE4FLAME@f4fv1.0', force=TRUE)"
 
 # Set working directory
 WORKDIR /usr/local/lib/R/site-library/FORGE4FLAME/
