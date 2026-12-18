@@ -8,6 +8,13 @@ Forge4Flame (F4F) is a user-friendly R Shiny dashboard designed to streamline th
 
 See <a href="https://github.com/qBioTurin/FORGE4FLAME/blob/main/UserGuide.pdf">user guide</a> for more information. 
 
+# Branches
+F4F is available in two versions, corresponding to the two branches of the repository: version 1 accompanies the original published paper; version 2 is the current development branch and is the paper under review.
+
+• **Version 1 of F4F** — branch **f4fv1.0** · published paper <a href="https://www.sciencedirect.com/science/article/pii/S1569190X25001406">here</a> 
+
+• **Version 2 of F4F** — branch **main** · paper under review
+
 ## How to download
 ### Repository
 Cloning the repository is optional, especially for users intending to use the F4F package, dockers, or Slurm---see the following sections for more details. To clone it, use the following Bash command:
@@ -264,6 +271,6 @@ Infectious Disease Spread. Available at SSRN: http://dx.doi.org/10.2139/ssrn.519
 ## COPYRIGHT AND LICENSE
 Copyright _Daniele Baccega, Irene Terrone, Peter Heywood, Robert Chisholm, Paul Richmond, Sandro Gepiro Contaldo, Lorenzo Bosio, Simone Pernice, Marco Beccuti_
 
-![CC BY-NC-SA 3.0](http://ccl.northwestern.edu/images/creativecommons/byncsa.png)
+![CC BY-NC-SA 3.0](https://ccl.northwestern.edu/images/creativecommons/byncsa.png)
 
 This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 License. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc-sa/3.0/ or send a letter to Creative Commons, 559 Nathan Abbott Way, Stanford, California 94305, USA.
