@@ -6,7 +6,7 @@
 
 Forge4Flame (F4F) is a user-friendly R Shiny dashboard designed to streamline the creation of FLAME GPU 2 [1, 2] ABMs, automatically generating the necessary code. With its intuitive interface, users can easily define key components, including the model’s environment, the agents interacting within it, the disease model, and other essential elements for agent-based simulations.
 
-See <a href="https://github.com/qBioTurin/FORGE4FLAME/blob/main/UserGuide.pdf">user guide</a> for more information. 
+See <a href="https://github.com/qBioTurin/FORGE4FLAME/blob/main/UserGuide.pdf">user guide</a> for more information. For up-to-date installation instructions, see the sections below.
 
 # Branches
 F4F is available in two versions, corresponding to the two branches of the repository: version 1 accompanies the original published paper; version 2 is the current development branch and is the paper under review.
