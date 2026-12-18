@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   forge4flame:
-    image: qbioturin/forge4flame:latest
+    image: qbioturin/forge4flame:v2.0
     container_name: forge4flame-container
     environment:
       - DOCKER_COMPOSE=ON
@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
 
   flamegpu:
-    image: qbioturin/flamegpu2:latest
+    image: qbioturin/flamegpu2:v2.0
     container_name: flamegpu2-container
     environment:
       - DOCKER_COMPOSE=ON

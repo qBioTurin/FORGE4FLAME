@@ -2,3 +2,5 @@
 ^\.Rproj\.user$
 ^FORGE4FLAME\.Rproj$
 ^LICENSE\.md$
+^inst/FLAMEGPU-FORGE4FLAME/build$
+^inst/FLAMEGPU-FORGE4FLAME/flamegpu2$

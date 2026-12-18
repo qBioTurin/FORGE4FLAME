@@ -172,6 +172,7 @@ class Room {
         this.colorStroke = colorStroke
         this.selected = false
         this.active = false
+        this.movement_completed = false
         this.activeColor = color.replace(/,\d\d%\)/, str => str.replace(/\d\d/, str.match(/\d\d/)[0] * 0.7))
         this.activeColor2 = color.replace(/,\d\d%\)/, str => str.replace(/\d\d/, str.match(/\d\d/)[0] * 0.6))
         this.text = text; // Aggiungi la proprietà del testo
@@ -237,7 +238,7 @@ class Room {
           } else if (this.side === 'left') {
             context.fillRect(this.x - 5, centerY - 5, 10, 10);
           } else if (this.side === 'right') {
-            context.fillRect(this.x + this.length - 5, centerY - 2.5, 10, 10);
+            context.fillRect(this.x + this.length - 5, centerY - 5, 10, 10);
           }
         }
 
@@ -406,6 +407,11 @@ class FloorManager {
           if(this.id === selectedCanvas){
             let mouse = this.getMouseCoords(e);
 
+            if (this.type === 'rectangle'){
+              this.movement_completed = false
+              Shiny.onInputChange("movement_completed", this);
+            }
+
             this.arrayObject.forEach(e => {
                 if (e.type === 'rectangle' && this.cursorInRect(mouse.x, mouse.y, e.x, e.y, e.length, e.width)) {
                     e.selected = true;
@@ -473,6 +479,10 @@ class FloorManager {
               }
 
               // Deselect after processing
+              if (obj.selected && obj.type === 'rectangle'){
+                obj.movement_completed = true;
+                Shiny.onInputChange("movement_completed", obj);
+              }
               obj.selected = false;
             });
 
@@ -525,8 +535,8 @@ class FloorManager {
             {
               const rect = this.arrayObject[i];
               if ((event.id != rect.id)){
-                if (event.x + event.length > rect.x - 10 && event.x < rect.x + rect.length + 10 &&
-                    event.y + event.width > rect.y - 10 && event.y < rect.y + rect.width + 10){
+                if (event.x + event.length > rect.x && event.x < rect.x + rect.length &&
+                    event.y + event.width > rect.y && event.y < rect.y + rect.width){
                   overlap = true;  // C'è sovrapposizione
                 }
               }
@@ -536,7 +546,7 @@ class FloorManager {
             {
               const circle = this.arrayObject[i];
               if(circle.x >= event.x && circle.x <= event.x + event.length + 10 &&
-                 circle.y >= event.y && circle.y <= event.y + event.width+ 10){
+                 circle.y >= event.y && circle.y <= event.y + event.width + 10){
                 overlap = true;  // C'è sovrapposizione
               }
             }
@@ -546,7 +556,7 @@ class FloorManager {
             {
               const rect = this.arrayObject[i];
               if (event.x >= rect.x && event.x <= rect.x + rect.length + 10 &&
-                  event.y >= rect.y && event.y <= rect.y + rect.width+ 10){
+                  event.y >= rect.y && event.y <= rect.y + rect.width + 10){
                 overlap = true;  // C'è sovrapposizione
               }
             }

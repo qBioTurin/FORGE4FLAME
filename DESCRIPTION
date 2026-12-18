@@ -14,7 +14,6 @@ Description: Forge4Flame (F4F) is a user-friendly R Shiny dashboard designed
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Imports: 
     shinydashboard,
     shinyjs,
@@ -38,7 +37,18 @@ Imports:
     htmltools,
     DT,
     shinyFiles,
-    bslib,
-    lubridate,
-    sf,
-    purrr
+    shinyjqui,
+    emoGG,
+    png,
+    grid,
+    magick,
+    ggpubr,
+    abind,
+    plotly,
+    av,
+    DBI,
+    duckdb,
+    digest,
+    callr
+Config/roxygen2/version: 8.0.0
+RoxygenNote: 7.3.3

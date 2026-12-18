@@ -1,2 +1,2 @@
-qbioturin/forge4flame
-qbioturin/flamegpu2
+qbioturin/forge4flame:v2.0
+qbioturin/flamegpu2:v2.0
