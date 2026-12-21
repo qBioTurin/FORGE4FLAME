@@ -148,6 +148,30 @@ pp_model_files <- function(directory) {
   files <- list.files(directory, pattern='\\.[Rr][Dd][Ss]$', full.names=TRUE)
   files[!dir.exists(files)]
 }
+
+pp_directory_browser <- function(input, session, id, roots, on_select, restricted=FALSE) {
+  shinyFiles::shinyDirChoose(input, id, roots=roots, session=session, allowDirCreate=!restricted)
+  shiny::observeEvent(input[[id]], {
+    shiny::req(is.list(input[[id]]))
+    path <- tryCatch({
+      path <- shinyFiles::parseDirPath(roots,input[[id]])
+      if(length(path)!=1L || is.na(path) || !nzchar(path)) stop("Select an existing results folder.")
+      if(restricted) {
+        root <- normalizePath(roots[["Results"]],mustWork=TRUE)
+        path <- normalizePath(path,mustWork=TRUE)
+        if(!identical(path,root) && !startsWith(path,paste0(root,.Platform$file.sep)))
+          stop("Select a folder inside the shared results directory.")
+        if(!dir.exists(path)) stop("Select an existing results folder.")
+      }
+      path
+    },error=function(e) {
+      shiny::showNotification(conditionMessage(e),type="error")
+      NULL
+    })
+    if(!is.null(path)) on_select(path)
+  },ignoreInit=TRUE)
+}
+
 pp_import <- function(directory, cache_root=tools::R_user_dir('FORGE4FLAME','cache'), progress=function(...) NULL, model_file=NULL) {
   directory <- normalizePath(directory, mustWork=TRUE)
   models <- pp_model_files(directory)

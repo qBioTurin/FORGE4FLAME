@@ -5567,20 +5567,16 @@ server <- function(input, output, session) {
   options(duckdb.home=duckdb_home,duckdb.allow_extensions=FALSE)
   import_status <- reactiveVal("Select a results folder to import or reopen its cache.")
   output$postproc_load_status <- renderText(import_status())
-  vols <- F4FgetVolumes(exclude = "")
-  shinyDirChoose(input, "dir", roots = vols, session = session)
-  observeEvent(input$dir, {
-    req(is.list(input$dir))
-    path <- parseDirPath(vols, input$dir)
-    if(length(path)==1L && nzchar(path)) postprocObjects$selectedDirPath <- path
-  }, ignoreInit=TRUE)
+  is_compose_postproc <- Sys.getenv("DOCKER_COMPOSE") == "ON"
+  vols <- if(is_compose_postproc) {
+    c(Results="/usr/local/lib/R/site-library/FORGE4FLAME/FLAMEGPU-FORGE4FLAME/results")
+  } else F4FgetVolumes(exclude = "")
+  if(is_compose_postproc && !dir.exists(vols[["Results"]]))
+    showNotification("The shared Compose results directory is unavailable.",type="error",duration=NULL)
+  pp_directory_browser(input,session,"dir",vols,
+    function(path) postprocObjects$selectedDirPath <- path,restricted=is_compose_postproc)
   output$dirPath <- renderText(postprocObjects$selectedDirPath)
-  results_directory <- reactive({
-    if(Sys.getenv("DOCKER_COMPOSE")=="ON") {
-      file.path("/usr/local/lib/R/site-library/FORGE4FLAME/FLAMEGPU-FORGE4FLAME/results",
-        req(input$Folder_Selection_Compose_cell_clicked$value))
-    } else req(postprocObjects$selectedDirPath)
-  })
+  results_directory <- reactive(req(postprocObjects$selectedDirPath))
   output$postproc_model_picker <- renderUI({
     models <- basename(pp_model_files(results_directory()))
     if(!length(models)) return(helpText("No model RDS found in this folder. Add the model RDS before loading."))
@@ -8076,28 +8072,6 @@ server <- function(input, output, session) {
       })
       disable("dir")
       disable("LoadFolderPostProc_Button")
-    }
-  })
-
-  observeEvent(input$SideTabs, {
-    is_docker_compose <- Sys.getenv("DOCKER_COMPOSE") == "ON"
-    if (is_docker_compose) {
-      disable("dir")
-
-      directories <- list.dirs("/usr/local/lib/R/site-library/FORGE4FLAME/FLAMEGPU-FORGE4FLAME/results", recursive = FALSE)
-      dir_names <- basename(directories)
-
-      output$Folder_Selection_Compose <- DT::renderDataTable(
-        DT::datatable(data.frame(Directory = dir_names),
-          options = list(
-            columnDefs = list(list(className = "dt-left", targets = 0)),
-            pageLength = 5
-          ),
-          selection = "single",
-          rownames = FALSE,
-          colnames = c("Directory Name")
-        )
-      )
     }
   })
 

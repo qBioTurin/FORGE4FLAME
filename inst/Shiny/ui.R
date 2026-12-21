@@ -2757,6 +2757,8 @@ ui <- dashboardPage(
                     ),
                     fluidRow(column(10, offset=1, uiOutput("postproc_model_picker"),
                                     textOutput("postproc_model_loaded"))),
+                    fluidRow(column(10, offset=1,
+                      helpText("Select the scenario folder containing its model RDS and seed subfolders. For sensitivity results, browse into the batch and select a scenario."))),
                     fluidRow(column(10, textOutput("postproc_load_status")),
                              column(2, actionButton("CancelPostProcLoad", "Cancel import",
                                                    icon = icon("ban")))),
@@ -2772,11 +2774,6 @@ ui <- dashboardPage(
                     ),
                     fluidRow(
                       column(6, offset = 1, textOutput("error_docker_postproc"), tags$style("#error_docker_postproc {color:red;}"))
-                    ),
-                    fluidRow(
-                      column(width = 4, offset = 1, style = "margin-top: 20px;",
-                             DT::dataTableOutput("Folder_Selection_Compose")
-                      )
                     )
                 )
               ),
@@ -3153,7 +3150,7 @@ ui <- dashboardPage(
           ),
           tabPanel("Scenario comparison", value="comparison",
               fluidRow(box(width=12,title="Load scenario folders",
-                helpText("Select one baseline folder and add one or more comparison folders. Each folder contains its model RDS and seed subfolders. Loading is independent of Single scenario."),
+                helpText("Select one baseline folder and add one or more comparison folders. Each folder contains its model RDS and seed subfolders. For sensitivity results, browse into the batch and select a scenario. Loading is independent of Single scenario."),
                 fluidRow(column(6,
                   shinyDirButton("comparison_baseline_dir","Select baseline folder","Baseline",
                     icon=icon("folder-open")),

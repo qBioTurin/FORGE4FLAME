@@ -321,18 +321,11 @@ pp_comparison_server <- function(input, output, session, cache_root=tempdir(), v
     shinyjs::enable('comparison_load')
   }
   session$onSessionEnded(function() {stop_job();unlink(cache,recursive=TRUE)})
-  shinyDirChoose(input,'comparison_baseline_dir',roots=volumes,session=session)
-  shinyDirChoose(input,'comparison_scenario_dir',roots=volumes,session=session)
-  observeEvent(input$comparison_baseline_dir, {
-    req(is.list(input$comparison_baseline_dir))
-    path <- parseDirPath(volumes,input$comparison_baseline_dir)
-    if(length(path)==1L && nzchar(path)) paths$baseline <- path
-  },ignoreInit=TRUE)
-  observeEvent(input$comparison_scenario_dir, {
-    req(is.list(input$comparison_scenario_dir))
-    path <- parseDirPath(volumes,input$comparison_scenario_dir)
-    if(length(path)==1L && nzchar(path)) paths$scenario <- path
-  },ignoreInit=TRUE)
+  is_compose <- Sys.getenv("DOCKER_COMPOSE") == "ON"
+  pp_directory_browser(input,session,'comparison_baseline_dir',volumes,
+    function(path) paths$baseline <- path,restricted=is_compose)
+  pp_directory_browser(input,session,'comparison_scenario_dir',volumes,
+    function(path) paths$scenario <- path,restricted=is_compose)
   output$comparison_baseline_path <- renderText(paths$baseline)
   output$comparison_scenario_path <- renderText(paths$scenario)
   model_picker <- function(path,id) {

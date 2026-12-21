@@ -282,7 +282,7 @@ sa_scenarios <- function(name,root=sa_root()) {
 
 sa_run_commands <- function(name,results_dir=NULL) {
   if(!sa_valid_name(name)) stop("Invalid sensitivity batch name.",call.=FALSE)
-  script <- "./abm_sensitivity_emsemble.sh"
+  script <- "./abm_sensitivity_ensemble.sh"
   command <- paste(script,"-expdir",shQuote(name),"-subdir ON")
   if(!is.null(results_dir)) command <- paste(command,"-resdir",shQuote(results_dir))
   paste0("if ! timeout 15s ",script," --f4f-sensitivity-api-version | grep -qx 1; then ",
