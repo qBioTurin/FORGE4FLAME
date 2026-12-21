@@ -8249,8 +8249,9 @@ server <- function(input, output, session) {
         "; trap ", shQuote(paste("rm -f", shQuote(container_pid_file), shQuote(container_pid_temp_file))), " EXIT",
         "; ./abm_ensemble.sh -expdir ", shQuote(input$popup_text)
       )
+      # Keep docker exec attached until the new session exits.
       inner_cmd <- paste0(
-        "setsid /usr/bin/bash -c ", shQuote(run_cmd)
+        "setsid --wait /usr/bin/bash -c ", shQuote(run_cmd)
       )
       cmd <- paste0(
         "docker exec -u $UID:$UID flamegpu2-container /usr/bin/bash -c ",

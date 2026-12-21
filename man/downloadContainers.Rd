@@ -7,7 +7,7 @@
 downloadContainers(containers.file = NULL, tag = "latest")
 }
 \arguments{
-\item{containers.file, }{a character string with the name of the file which indicate which are
+\item{containers.file}{a character string with the name of the file which indicate which are
 the initial set of containers to be downloaded. If NULL then the set is given by a
 file called "containersNames.txt" located in the folder inst/Containers of F4F package.}
 }

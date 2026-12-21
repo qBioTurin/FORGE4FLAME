@@ -44,7 +44,7 @@ install_github("https://github.com/qBioTurin/FORGE4FLAME")
 ### Dependencies
 F4F is implemented in R Shiny. It requires several CRAN packages to operate: 
 ```
-shiny-dashboard, shinyjs, jsonlite, dplyr, shinythemes, colourpicker, glue, readr, zip, sortable, shinyalert, shinybusy, shinyBS, stringr, gg-plot2, tidyr, DT, shiny, shinyWidgets, shinyFiles, htmltools.
+shinydashboard, shinyjs, jsonlite, dplyr, shinythemes, colourpicker, glue, readr, zip, sortable, shinyalert, shinybusy, shinyBS, stringr, ggplot2, tidyr, DT, shiny, shinyWidgets, shinyFiles, htmltools, shinyjqui, png, magick, ggpubr, abind, plotly, av, DBI, duckdb, digest, callr.
 ```
 These packages are automatically installed. Furthermore, it also requires the EBImage and the EBImageExtra packages. The user must install these packages manually using the following R commands:
 
@@ -89,8 +89,8 @@ Additionally, the user must have the NVIDIA driver (installation instructions ca
 To download the Docker images, run the following Bash commands:
 
 ```
-docker pull qbioturin/forge4flame
-docker pull qbioturin/flamegpu2
+docker pull qbioturin/forge4flame:v2.0
+docker pull qbioturin/flamegpu2:v2.0
 ```
 An alternative method for downloading Docker images is via F4F, provided that the user has installed the R package for installation instructions):
 ```r
@@ -115,7 +115,7 @@ FORGE4FLAME::FORGE4FLAME.run()
 #### With Docker
 To run it using Docker, execute the following Bash command (if running on a server, ensure that port 3838 is exposed and accessible via http://<server-hostname>:3838; if running locally, access at \url{http://localhost:3838/}):
 ```
-docker run -p 3838:3838 qbioturin/forge4flame
+docker run -p 3838:3838 qbioturin/forge4flame:v2.0
 ```
 In this case, there is no need to download the F4F repository or install the package. In addition, it is not possible to run a FLAME GPU 2 simulation using the _Run_ button in the **Run** page. 
 
@@ -145,6 +145,12 @@ To run FLAME GPU 2 without using Docker, run the following Bash command:
 
 #############################################################
 
+# Executing sensitivity analysis:
+
+./abm_sensitivity_ensemble.sh -expdir NameOfTheModel
+
+#############################################################
+
 # Visualize the helper:
 
 ./abm.sh -h
@@ -160,13 +166,13 @@ To run FLAME GPU 2 using Docker, run the following Bash commands:
 ```
 # Executing a single run without using the FLAMEGPU2 3D visualization :
 
-docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results qbioturin/flamegpu2/usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm.sh -expdir NameOfTheModel"
+docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results qbioturin/flamegpu2:v2.0 /usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm.sh -expdir NameOfTheModel"
 
 ######################## ##### ##### ##### ##### ##### ###### ######
 # Executing n runs without using the FLAMEGPU2 3D visualization :
 
 docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results
-qbioturin/flamegpu2/usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm_ensemble.sh -expdir NameOfTheModel"
+qbioturin/flamegpu2:v2.0 /usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm_ensemble.sh -expdir NameOfTheModel"
 ```
 
 In particular, `/Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel` represents the absolute path to the local directory that contains the model to run (the JSON and the RDs files). These files will be saved in a
@@ -224,22 +230,6 @@ In this script, the user can define a set of partitions, reservations, GPUs, and
 - `MODEL_NAMES` specifies the names of the models to run, which must correspond to the folder names within `FLAMEGPU-FORGE4FLAME/resources/f4f`.
 
 Specifically, we run the experiments presented in the main document using Slurm on HPC4AI [1] (more information [here](https://hpc4ai.unito.it/documentation/)).
-
-## How to reproduce the results
-To reproduce the results presented in the main document---comparing FLAME GPU 2 and NetLogo using the ITP and the alert scenarios---run the following Bash commands (note that this process may take time, especially for NetLogo):
-```
-git clone -b School --recurse-submodules https://github.com/qBioTurin/FLAMEGPU-FORGE4FLAME.git
-
-cd FLAMEGPU-FORGE4FLAME
-
-# Reproduce results on comparison
-# between FLAME GPU 2 and NetLogo:
-./reproduce_comparison.sh
-
-# Reproduce results on alert
-# scenarios:
-./reproduce_alert.sh
-```
 
 # Diclaimer:
 F4F developers have no liability for any use of F4F functions, including without limitation, any loss of data, incorrect results, or any costs, liabilities, or damages that result from the use of F4F. 
