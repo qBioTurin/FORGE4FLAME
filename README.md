@@ -240,20 +240,7 @@ In this script, the user can define a set of partitions, reservations, GPUs, and
 In the above script, we used `./abm_ensemble.sh -expdir ${MODEL_NAMES[$i]}` but the user can also run `./abm_sensitivity_ensemble.sh -expdir ${MODEL_NAMES[$i]}`. Specifically, we run the experiments presented in the main document using Slurm on HPC4AI [1] (more information [here](https://hpc4ai.unito.it/documentation/)).
 
 ## How to reproduce the results
-To reproduce the results presented in the main document---comparing FLAME GPU 2 and NetLogo using the ITP and the alert scenarios---run the following Bash commands (note that this process may take time, especially for NetLogo):
-```
-git clone -b School --recurse-submodules https://github.com/qBioTurin/FLAMEGPU-FORGE4FLAME.git
-
-cd FLAMEGPU-FORGE4FLAME
-
-# Reproduce results on comparison
-# between FLAME GPU 2 and NetLogo:
-./reproduce_comparison.sh
-
-# Reproduce results on alert
-# scenarios:
-./reproduce_alert.sh
-```
+To reproduce the results presented in the main document... TO WRITE
 
 # Diclaimer:
 F4F developers have no liability for any use of F4F functions, including without limitation, any loss of data, incorrect results, or any costs, liabilities, or damages that result from the use of F4F. 
