@@ -194,6 +194,102 @@ sa_export_model <- function(model) {
   model
 }
 
+sa_root <- function() file.path("FLAMEGPU-FORGE4FLAME", "resources", "f4f")
+
+sa_valid_name <- function(name) {
+  is.character(name) && length(name)==1L && !is.na(name) &&
+    grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$",name)
+}
+
+sa_is_link <- function(path) {
+  target <- Sys.readlink(path)
+  !is.na(target) && nzchar(target)
+}
+
+sa_batches <- function(root=sa_root()) {
+  if(!dir.exists(root)) return(character())
+  dirs <- list.dirs(root,recursive=FALSE,full.names=TRUE)
+  basename(dirs[vapply(dirs,function(dir)
+    sa_valid_name(basename(dir)) && !sa_is_link(dir) &&
+      file.exists(file.path(dir,"scenarios.csv")) &&
+      file.exists(file.path(dir,"design.json")),logical(1))])
+}
+
+sa_write_scenarios <- function(g,dir,include_rds=FALSE,progress=function() {}) {
+  for(i in seq_len(nrow(g$design))) {
+    model <- sa_apply(g$model,g$catalog,g$design[i,,drop=FALSE])
+    scenario <- sprintf("scenario_%05d",i)
+    scenario_dir <- file.path(dir,scenario)
+    if(!dir.create(scenario_dir)) stop("Cannot create scenario directory: ",scenario_dir,call.=FALSE)
+    jsonlite::write_json(sa_export_model(model),file.path(scenario_dir,paste0(scenario,".json")))
+    if(include_rds) saveRDS(model,file.path(scenario_dir,"model.RDs"))
+    progress()
+  }
+  d <- g$design
+  names(d) <- vapply(g$catalog[names(d)],`[[`,character(1),"label")
+  utils::write.csv(cbind(File=sprintf("scenario_%05d.json",seq_len(nrow(d))),d),
+    file.path(dir,"scenarios.csv"),row.names=FALSE)
+  jsonlite::write_json(list(seed=g$seed,strategy=g$strategy,candidates=g$candidates,
+    valid=nrow(g$design),discarded_from_to=g$discarded,parameters=g$catalog[names(g$specs)],
+    rules=g$specs),file.path(dir,"design.json"),pretty=TRUE)
+}
+
+sa_save_batch <- function(g,name,root=sa_root(),progress=function() {}) {
+  if(!sa_valid_name(name)) stop("Use a batch name containing only letters, numbers, '.', '_' or '-', starting with a letter or number.",call.=FALSE)
+  if(!dir.exists(root) && !dir.create(root,recursive=TRUE))
+    stop("Cannot create sensitivity directory: ",root,call.=FALSE)
+  target <- file.path(root,name)
+  if(sa_is_link(target)) stop("Cannot replace a symbolic link: ",target,call.=FALSE)
+  if(file.exists(target) && !name %in% sa_batches(root))
+    stop("A non-sensitivity model already uses this name: ",name,call.=FALSE)
+  stage <- tempfile(".sensitivity-",tmpdir=root)
+  if(!dir.create(stage)) stop("Cannot create a temporary scenario directory.",call.=FALSE)
+  on.exit(if(dir.exists(stage)) unlink(stage,recursive=TRUE),add=TRUE)
+  sa_write_scenarios(g,stage,include_rds=TRUE,progress=progress)
+  backup <- NULL
+  if(dir.exists(target)) {
+    backup <- tempfile(".sensitivity-backup-",tmpdir=root)
+    if(!file.rename(target,backup)) stop("Cannot replace sensitivity batch: ",name,call.=FALSE)
+  }
+  if(!file.rename(stage,target)) {
+    if(!is.null(backup) && !file.rename(backup,target))
+      stop("Cannot save batch or restore its backup: ",backup,call.=FALSE)
+    stop("Cannot save sensitivity batch: ",name,call.=FALSE)
+  }
+  if(!is.null(backup) && unlink(backup,recursive=TRUE)!=0)
+    stop("Batch saved, but its previous version could not be removed: ",backup,call.=FALSE)
+  invisible(target)
+}
+
+sa_scenarios <- function(name,root=sa_root()) {
+  if(!sa_valid_name(name) || !name %in% sa_batches(root))
+    stop("Select an existing sensitivity batch.",call.=FALSE)
+  dir <- file.path(root,name)
+  design <- utils::read.csv(file.path(dir,"scenarios.csv"),check.names=FALSE,stringsAsFactors=FALSE)
+  files <- design[["File"]]
+  if(is.null(files) || !length(files) || anyNA(files) || anyDuplicated(files) ||
+     any(!grepl("^scenario_[0-9]{5}\\.json$",files)))
+    stop("Invalid sensitivity scenario list.",call.=FALSE)
+  scenarios <- sub("\\.json$","",files)
+  if(any(!vapply(seq_along(files),function(i) {
+    scenario_dir <- file.path(dir,scenarios[i])
+    !sa_is_link(scenario_dir) && file.exists(file.path(scenario_dir,files[i])) &&
+      file.exists(file.path(scenario_dir,"model.RDs"))
+  },logical(1))))
+    stop("One or more sensitivity scenario files are missing.",call.=FALSE)
+  scenarios
+}
+
+sa_run_commands <- function(name,results_dir=NULL) {
+  if(!sa_valid_name(name)) stop("Invalid sensitivity batch name.",call.=FALSE)
+  script <- "./abm_sensitivity_emsemble.sh"
+  command <- paste(script,"-expdir",shQuote(name),"-subdir ON")
+  if(!is.null(results_dir)) command <- paste(command,"-resdir",shQuote(results_dir))
+  paste0("if ! timeout 15s ",script," --f4f-sensitivity-api-version | grep -qx 1; then ",
+    "echo 'Sensitivity ensemble script is outdated or unavailable; update the FLAMEGPU installation or image.' >&2; exit 1; fi; ",
+    command)
+}
+
 # Pair schedule endpoints by table and row, never by display label alone.
 sa_time_pair <- function(catalog, id) {
   e <- catalog[[id]]
@@ -310,17 +406,50 @@ sa_server <- function(input,output,session,model_snapshot) {
     paste('Candidate combinations before From/To validation:',format(prod(vapply(rules,function(s)length(s$values),integer(1))),scientific=FALSE))
   })
   shiny::observeEvent(input$sa_generate,attempt({
+    if(!sa_valid_name(input$sa_name))
+      stop("Enter a batch name using letters, numbers, '.', '_' or '-', starting with a letter or number.",call.=FALSE)
+    shiny::showModal(shiny::modalDialog(
+      title = "Simulation counts",
+      shiny::textInput("sa_generate_nrun", "Number of simulations per scenario:",
+        value = if(is.null(input$nrun)) "" else input$nrun),
+      shiny::textInput("sa_generate_prun", "Number of parallel simulations:",
+        value = if(is.null(input$prun)) "" else input$prun),
+      shiny::helpText("Parallel simulations cannot exceed the number of simulations; higher values will be reduced."),
+      footer = shiny::tagList(
+        htmltools::tagAppendAttributes(shiny::modalButton("Cancel"), id = "sa_generate_cancel"),
+        shiny::actionButton("sa_generate_confirm", "Generate scenarios", icon = shiny::icon("cogs")))
+    ))
+  }))
+  shiny::observeEvent(input$sa_generate_confirm,attempt({
+    if(!sa_valid_name(input$sa_name))
+      stop("Enter a batch name using letters, numbers, '.', '_' or '-', starting with a letter or number.",call.=FALSE)
+    nrun <- suppressWarnings(as.integer(input$sa_generate_nrun))
+    prun <- suppressWarnings(as.integer(input$sa_generate_prun))
+    if(length(nrun)!=1L || length(prun)!=1L || is.na(nrun) || is.na(prun) ||
+       !grepl("^[0-9]+$",input$sa_generate_nrun) || !grepl("^[0-9]+$",input$sa_generate_prun) || nrun<1L || prun<1L)
+      stop("Enter positive whole numbers for both simulation counts.",call.=FALSE)
+    prun <- min(prun,nrun)
+    shiny::updateTextInput(session,"nrun",value=as.character(nrun))
+    shiny::updateTextInput(session,"prun",value=as.character(prun))
+    shiny::removeModal()
     generated(NULL)
+    model <- snapshot()
+    model$starting$nrun <- nrun
+    model$starting$prun <- prun
     design <- sa_design(specs(),input$sa_n,input$sa_seed,identical(input$sa_strategy,'full'))
-    filtered <- sa_filter_intervals(snapshot(),catalog(),design)
+    filtered <- sa_filter_intervals(model,catalog(),design)
     design <- filtered$design
     if(!nrow(design)) stop(paste('No valid scenarios:',filtered$discarded,'discarded because From > To. Adjust the interval values.'),call.=FALSE)
-    for(i in seq_len(nrow(design))) tryCatch(sa_apply(snapshot(),catalog(),design[i,,drop=FALSE]),
+    for(i in seq_len(nrow(design))) tryCatch(sa_apply(model,catalog(),design[i,,drop=FALSE]),
       error=function(e)stop(paste('Scenario',i,':',conditionMessage(e)),call.=FALSE))
-    generated(list(model=snapshot(),catalog=catalog(),specs=specs(),design=design,seed=input$sa_seed,strategy=input$sa_strategy,
-      candidates=filtered$candidates,discarded=filtered$discarded))
+    g <- list(model=model,catalog=catalog(),specs=specs(),design=design,seed=input$sa_seed,strategy=input$sa_strategy,
+      candidates=filtered$candidates,discarded=filtered$discarded,name=input$sa_name)
+    shiny::withProgress(message="Saving scenarios",value=0,{
+      sa_save_batch(g,input$sa_name,progress=function() shiny::incProgress(1/nrow(design)))
+    })
+    generated(g)
     status(paste(nrow(design),'valid scenarios ready out of',filtered$candidates,'candidates;',
-      filtered$discarded,'discarded because From > To. Discarded scenarios are not replaced.'))
+      filtered$discarded,'discarded because From > To. Saved batch:',input$sa_name))
   }))
   output$sa_status <- shiny::renderText(status())
   output$sa_preview <- DT::renderDT({
@@ -337,17 +466,8 @@ sa_server <- function(input,output,session,model_snapshot) {
     g <- generated(); shiny::req(g)
     dir <- tempfile('sensitivity-'); dir.create(dir); on.exit(unlink(dir,recursive=TRUE))
     shiny::withProgress(message='Writing scenarios',value=0,{
-      for(i in seq_len(nrow(g$design))) {
-        model <- sa_apply(g$model,g$catalog,g$design[i,,drop=FALSE])
-        dir.create(paste0(dir,sprintf('/scenario_%05d',i)) )
-        jsonlite::write_json(sa_export_model(model),file.path(dir, sprintf('scenario_%05d',i), sprintf('scenario_%05d.json',i)))
-        shiny::incProgress(1/nrow(g$design))
-      }
+      sa_write_scenarios(g,dir,progress=function() shiny::incProgress(1/nrow(g$design)))
     })
-    d <- g$design; names(d) <- vapply(g$catalog[names(d)],`[[`,character(1),'label')
-    utils::write.csv(cbind(File=sprintf('scenario_%05d.json',seq_len(nrow(d))),d),file.path(dir,'scenarios.csv'),row.names=FALSE)
-    jsonlite::write_json(list(seed=g$seed,strategy=g$strategy,candidates=g$candidates,
-      valid=nrow(g$design),discarded_from_to=g$discarded,parameters=g$catalog[names(g$specs)],rules=g$specs),file.path(dir,'design.json'),pretty=TRUE)
     zip::zipr(file,list.files(dir,full.names=TRUE))
   })
   invisible(list(catalog=catalog,specs=specs,generated=generated,status=status))

@@ -1833,6 +1833,8 @@ server <- function(input, output, session) {
   observeEvent(input$check, {
     disable("rds_generation")
     disable("flamegpu_connection")
+    disable("run")
+    disable("run_sensitivity")
 
     output <- check(canvasObjects, input, output, InfoApp)
 
@@ -1844,14 +1846,16 @@ server <- function(input, output, session) {
 
     if (!is.null(output)) {
       enable("rds_generation")
+      enable("run")
+      enable("run_sensitivity")
     }
-
-    enable("run")
   })
 
   observeEvent(input$check_run, {
     disable("rds_generation")
     disable("flamegpu_connection")
+    disable("run")
+    disable("run_sensitivity")
 
     output <- check(canvasObjects, input, output, InfoApp)
 
@@ -1863,9 +1867,9 @@ server <- function(input, output, session) {
 
     if (!is.null(output)) {
       enable("rds_generation")
+      enable("run")
+      enable("run_sensitivity")
     }
-
-    enable("run")
   })
 
   sensitivity_controller <- sa_server(input, output, session, function() {
@@ -8105,6 +8109,43 @@ server <- function(input, output, session) {
     roots = vols_dir_results,
     session = session
   )
+  shinyDirChoose(input, "sa_dir_results",
+    roots = vols_dir_results,
+    session = session
+  )
+
+  observeEvent(sensitivity_controller$generated(), {
+    batch <- sensitivity_controller$generated()
+    selected <- if (!is.null(batch)) batch$name else isolate(input$sa_run_batch)
+    updateSelectInput(session, "sa_run_batch", choices = sa_batches(), selected = selected)
+  }, ignoreNULL = FALSE)
+
+  observeEvent(input$run_sensitivity, {
+    if (identical(input$run_type, "Local with 3D visualisation")) {
+      shinyalert("Error", "Sensitivity analysis does not support Local with 3D visualisation. Select Local or Docker.", type = "error")
+      return()
+    }
+    if (is.null(input$sa_run_batch) || !nzchar(input$sa_run_batch)) {
+      shinyalert("Error", "Generate and select a sensitivity batch first.", type = "error")
+      return()
+    }
+    is_docker_compose <- Sys.getenv("DOCKER_COMPOSE") == "ON"
+    showModal(modalDialog(
+      title = paste("Run sensitivity batch:", input$sa_run_batch),
+      if (!is_docker_compose) tagList(
+        shinyDirButton("sa_dir_results", "Select Folder", "Upload", icon = icon("folder-open")),
+        verbatimTextOutput("saDirResultsPath")
+      ),
+      p("Existing results for this batch will be replaced."),
+      footer = tagList(htmltools::tagAppendAttributes(modalButton("Cancel"), id = "cancel_sensitivity_run"),
+        actionButton("confirm_sensitivity_run", "Run", icon = icon("play")))
+    ))
+  })
+
+  observeEvent(input$sa_dir_results, {
+    dirPath <- parseDirPath(vols_dir_results, input$sa_dir_results)
+    if (length(dirPath) != 0) output$saDirResultsPath <- renderText(dirPath)
+  })
 
   observeEvent(input$run, {
     is_docker_compose <- Sys.getenv("DOCKER_COMPOSE") == "ON"
@@ -8147,6 +8188,93 @@ server <- function(input, output, session) {
   run_simulation <- reactiveValues(path = "")
   active_run <- reactiveValues(pid_file = NULL, docker_compose_pid_file = NULL, run_type = NULL)
   log_active <- reactiveVal(FALSE)
+
+  observeEvent(input$confirm_sensitivity_run, {
+    if (identical(input$run_type, "Local with 3D visualisation")) {
+      shinyalert("Error", "Sensitivity analysis does not support Local with 3D visualisation. Select Local or Docker.", type = "error")
+      return()
+    }
+    is_docker_compose <- Sys.getenv("DOCKER_COMPOSE") == "ON"
+    batch <- input$sa_run_batch
+    scenarios <- tryCatch(sa_scenarios(batch), error = function(e) {
+      shinyalert("Error", conditionMessage(e), type = "error")
+      NULL
+    })
+    if (is.null(scenarios)) return()
+
+    pathResults <- NULL
+    if (!is_docker_compose) {
+      if (!input$run_type %in% c("Docker", "Local")) {
+        shinyalert("Error", "Select Local or Docker execution for sensitivity analysis.", type = "error")
+        return()
+      }
+      pathResults <- if (is.null(input$sa_dir_results)) character() else
+        parseDirPath(vols_dir_results, input$sa_dir_results)
+      if (length(pathResults) != 1L || is.na(pathResults) || !nzchar(pathResults) || !dir.exists(pathResults)) {
+        shinyalert("Error", "Select an existing folder for the sensitivity results.", type = "error")
+        return()
+      }
+    }
+
+    result_roots <- if (!is_docker_compose && identical(input$run_type, "Docker")) {
+      file.path(pathResults, "results")
+    } else NULL
+    commands <- tryCatch(sa_run_commands(batch,
+      if (!is_docker_compose && identical(input$run_type, "Local")) pathResults else NULL), error = function(e) {
+      shinyalert("Error", conditionMessage(e), type = "error")
+      NULL
+    })
+    if (is.null(commands)) return()
+    if (!is_docker_compose && identical(input$run_type, "Docker") &&
+        !dir.exists(result_roots) && !dir.create(result_roots, recursive = TRUE)) {
+      shinyalert("Error", "Cannot create the selected results directory.", type = "error")
+      return()
+    }
+    log_path <- file.path("FLAMEGPU-FORGE4FLAME", paste0(batch, "_sensitivity_output.log"))
+    if (!file.create(log_path)) {
+      shinyalert("Error", paste("Cannot create the simulation log:", log_path), type = "error")
+      return()
+    }
+    removeModal()
+    postprocObjects$simulation_log_folder <- NULL
+    postprocObjects$simulation_log <- NULL
+    postprocObjects$plot_2D <- NULL
+    run_simulation$path <- log_path
+    active_run$pid_file <- NULL
+    active_run$docker_compose_pid_file <- NULL
+    active_run$run_type <- input$run_type
+    log_active(TRUE)
+
+    if (is_docker_compose || identical(input$run_type, "Local")) {
+      pid_file <- if (is_docker_compose) "/tmp/FORGE4FLAME-active-run.pid" else paste0(batch, "_sensitivity.pid")
+      pid_temp_file <- paste0(pid_file, ".tmp")
+      if (is_docker_compose) active_run$docker_compose_pid_file <- pid_file else
+        active_run$pid_file <- file.path("FLAMEGPU-FORGE4FLAME", pid_file)
+      run_cmd <- paste0(
+        "echo $$ > ", shQuote(pid_temp_file),
+        " && mv ", shQuote(pid_temp_file), " ", shQuote(pid_file), " || exit 1",
+        "; trap ", shQuote(paste("rm -f", shQuote(pid_file), shQuote(pid_temp_file))), " EXIT",
+        "; ", commands
+      )
+      inner_cmd <- paste("setsid --wait /usr/bin/bash -c", shQuote(run_cmd))
+      cmd <- if (is_docker_compose) {
+        paste("docker exec -u $UID:$UID flamegpu2-container /usr/bin/bash -c", shQuote(inner_cmd))
+      } else {
+        paste("cd FLAMEGPU-FORGE4FLAME &&", inner_cmd)
+      }
+    } else {
+      source_dir <- normalizePath(file.path(sa_root(), batch), mustWork = TRUE)
+      mount_model <- paste0(source_dir, ":/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/", batch)
+      mount_results <- paste0(normalizePath(result_roots, mustWork = TRUE),
+        ":/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results/results")
+      cmd <- paste("docker run --user $(id -u):$(id -g) --rm --gpus all --runtime nvidia",
+        "--name FLAMEGPUABM -v", shQuote(mount_model), "-v", shQuote(mount_results),
+        "qbioturin/flamegpu2:v2.0 /usr/bin/bash -c", shQuote(commands))
+    }
+    cmd <- paste("( ", cmd, " ) >", shQuote(run_simulation$path), "2>&1")
+    system(cmd, wait = FALSE, intern = FALSE, ignore.stdout = FALSE,
+      ignore.stderr = FALSE, show.output.on.console = TRUE)
+  })
 
   observeEvent(input$save_text_run, {
     if (input$popup_text == "") {

@@ -293,9 +293,10 @@ ui <- dashboardPage(
                 #save_vaccination, #save_swab, #save_quarantine,
                 #save_external_screening, #save_virus, #save_initial_infected,
                 #save_values_disease_model, #save_values_virus_parameters,
-                #run, #diseaseEvol_reset, #next_step_visual,
+                #run, #run_sensitivity, #confirm_sensitivity_run, #cancel_sensitivity_run,
+                #diseaseEvol_reset, #next_step_visual,
                 #download_animation_mp4, #DownloadPostProc_Button,
-                #sa_load, #sa_save, #sa_generate, #sa_download,
+                #sa_load, #sa_save, #sa_generate, #sa_generate_confirm, #sa_generate_cancel, #sa_download,
                 #check_run, #check, #LoadRDs_Button, #rds_generation,
                 #flamegpu_connection, #LoadFolderPostProc_Button,
                 #dir, #dir_results, #comparison_baseline_dir,
@@ -1965,10 +1966,12 @@ ui <- dashboardPage(
             p("Parameters without a rule keep their saved value. Distribution families in the model stay unchanged; their numeric arguments can vary. Boolean values accept only true and false."),
             DT::DTOutput("sa_rules"), textOutput("sa_count"))),
         fluidRow(box(width=12, title="Generate scenarios",
+          textInput("sa_name", "Sensitivity batch name", value="",
+            placeholder="Letters, numbers, '.', '_' or '-'"),
           radioButtons("sa_strategy", "Design", c("Sample scenarios"="sample", "All combinations of explicit values"="full"), inline=TRUE),
           conditionalPanel("input.sa_strategy == 'sample'", numericInput("sa_n", "Candidate scenarios (before From/To checks)",100,min=1,max=10000,step=1)),
           numericInput("sa_seed", "Sampling seed (reproducibility)",1,min=0,step=1),
-          helpText("Up to 10,000 scenarios per export. Discrete combinations are sampled without replacement. Continuous parameters are sampled independently. Scenarios with From > To are discarded without replacement; the final count may be lower. From = To is valid. Other invalid combinations are reported."),
+          helpText("Up to 10,000 scenarios per export. Discrete combinations are sampled without replacement. Continuous parameters are sampled independently. Scenarios with From > To are discarded without replacement; the final count may be lower. From = To is valid. Other invalid combinations are reported. The Run page's simulation counts are saved when scenarios are generated. An existing sensitivity batch with this name will be replaced."),
           actionButton("sa_generate", "Generate scenarios", icon = icon("cogs")), uiOutput("sa_download_ui"),
           DT::DTOutput("sa_preview")))
       ),
@@ -2673,20 +2676,26 @@ ui <- dashboardPage(
                         column(2,
                                offset = 1,
                                selectInput("run_type", "Select run type:", choices=c("Local with 3D visualisation", "Local", "Docker"), selected = "Docker")
+                        ),
+                        column(4, offset = 1,
+                               selectInput("sa_run_batch", "Sensitivity batch:", choices=character()),
+                               helpText("Sensitivity runs use the simulation counts saved when the batch was generated. Existing results for this batch are replaced."),
+                               helpText("Sensitivity analysis does not support 'Local with 3D visualisation' run type.")
                         )
                       ),
                       fluidRow(
                         column(6, offset = 1, textOutput("error_docker"), tags$style("#error_docker {color:red;}"))
                       ),
                       fluidRow(
-                        column(1,offset=1,
+                        column(10, offset = 1,
                                actionButton(
                                  inputId = "check_run",
                                  label = "Check model",
-                                 icon = icon("check-circle"))
-                        ),
-                        column(1,
-                               actionButton("run", "Run", disabled = TRUE, icon = icon("play"))
+                                 icon = icon("check-circle"),
+                                 style = "margin-right: 10px;"),
+                               actionButton("run", "Run", disabled = TRUE, icon = icon("play"),
+                                            style = "margin-right: 10px;"),
+                               actionButton("run_sensitivity", "Run sensitivity analysis", disabled = TRUE, icon = icon("play"))
                         )
                       )
                     ),
