@@ -185,7 +185,7 @@ docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/T
 Replace `/Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel` with the model directory, or the generated sensitivity batch directory. It is mounted inside the container under `FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel`. Results are copied to `results/NameOfTheModel` within the current directory.
 
 ## Docker Compose
-To use the Docker Compose, the user must download the YAML file [here](https://github.com/qBioTurin/FORGE4FLAME/blob/main/inst/Compose/docker-compose.yml). To start both F4F and FLAME GPU 2 containers, navigate to the directory containing the YAML file and run the following Bash command (if running on a server, ensure that port 3839 is exposed and accessible via http://<server-hostname>:3839; if running locally, access to http://localhost:3839):
+To use the Docker Compose, the user must download the YAML file [here](https://github.com/qBioTurin/FORGE4FLAME/blob/main/inst/Compose/docker-compose.yml). To start both F4F and FLAME GPU 2 containers, navigate to the directory containing the YAML file and run the following Bash command (if running on a server, ensure that port 3839 is exposed and accessible via http://\<server-hostname\>:3839; if running locally, access to http://localhost:3839):
 ```
 docker compose up -d --build
 ```
