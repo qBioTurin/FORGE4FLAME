@@ -6,31 +6,31 @@
 
 Forge4Flame (F4F) is a user-friendly R Shiny dashboard designed to streamline the creation of FLAME GPU 2 [1, 2] ABMs, automatically generating the necessary code. With its intuitive interface, users can easily define key components, including the model’s environment, the agents interacting within it, the disease model, and other essential elements for agent-based simulations.
 
-See <a href="https://github.com/qBioTurin/FORGE4FLAME/blob/main/UserGuide.pdf">user guide</a> for more information. For up-to-date installation instructions, see the sections below.
+See the [version 1 user guide](https://github.com/qBioTurin/FORGE4FLAME/blob/f4fv1.0/UserGuide.pdf) for more information. For installation instructions, see the sections below.
 
 # Branches
-F4F is available in two versions, corresponding to the two branches of the repository: version 1 accompanies the original published paper; version 2 is the current development branch and is the paper under review.
+This README describes **F4F version 1**, on the `f4fv1.0` branch.
 
-• **Version 1 of F4F** — branch **f4fv1.0** · published paper <a href="https://www.sciencedirect.com/science/article/pii/S1569190X25001406">here</a> 
+• **Version 1** — [`f4fv1.0`](https://github.com/qBioTurin/FORGE4FLAME/tree/f4fv1.0), accompanying the [published paper](https://doi.org/10.1016/j.simpat.2025.103205).
 
-• **Version 2 of F4F** — branch **main** · paper under review
+• **Version 2** — [`main`](https://github.com/qBioTurin/FORGE4FLAME/tree/main), paper under review.
 
 ## How to download
 ### Repository
 Cloning the repository is optional, especially for users intending to use the F4F package, dockers, or Slurm---see the following sections for more details. To clone it, use the following Bash command:
 ```
-git clone --recurse-submodules https://github.com/qBioTurin/FORGE4FLAME.git
+git clone --branch f4fv1.0 --recurse-submodules https://github.com/qBioTurin/FORGE4FLAME.git
 ```
 The main directory, `FORGE4FLAME`, contains the R Shiny application, while the `FORGE4FLAME/inst/FLAMEGPU\-FORGE4FLAME` directory stores the FLAME GPU 2 template used by F4F.
 
 ### F4F
-To install the F4F R package it is possible to use the R package devtools [3] or remotes [4], through these R commands:
+First install the non-CRAN dependencies described below. Then install version 1 using devtools [3] or remotes [4]:
 ```r
 if(!requireNamespace("devtools", quietly = TRUE))
   install.packages("devtools")
         
 library(devtools)
-install_github("https://github.com/qBioTurin/FORGE4FLAME")
+install_github("qBioTurin/FORGE4FLAME@f4fv1.0")
 ```
 or
 ```r
@@ -38,15 +38,11 @@ if(!requireNamespace("remotes", quietly = TRUE))
   install.packages("remotes")
         
 library(remotes)
-install_github("https://github.com/qBioTurin/FORGE4FLAME")
+install_github("qBioTurin/FORGE4FLAME@f4fv1.0")
 ```
 
 ### Dependencies
-F4F is implemented in R Shiny. It requires several CRAN packages to operate: 
-```
-shiny-dashboard, shinyjs, jsonlite, dplyr, shinythemes, colourpicker, glue, readr, zip, sortable, shinyalert, shinybusy, shinyBS, stringr, gg-plot2, tidyr, DT, shiny, shinyWidgets, shinyFiles, htmltools.
-```
-These packages are automatically installed. Furthermore, it also requires the EBImage and the EBImageExtra packages. The user must install these packages manually using the following R commands:
+F4F's R package dependencies are listed in [DESCRIPTION](./DESCRIPTION). Install the non-CRAN packages EBImage, EBImageExtra and emoGG before installing F4F:
 
 ```r
 if (!requireNamespace ("BiocManager" , quietly = TRUE))
@@ -54,7 +50,7 @@ if (!requireNamespace ("BiocManager" , quietly = TRUE))
 
 BiocManager::install ("EBImage")
 
-if(!requireNamespace ("remotes " , quietly = TRUE))
+if(!requireNamespace ("remotes" , quietly = TRUE))
   install.packages ( "remotes")
 
 library (remotes)
@@ -86,13 +82,13 @@ sudo usermod -aG docker $USER
 • Log out and log back in so that group membership is re-evaluated.
 
 Additionally, the user must have the NVIDIA driver (installation instructions can be found [here](https://www.nvidia.com/en-us/drivers/)) and the NVIDIA container toolkit (installation instructions can be found [here](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)) installed.
-To download the Docker images, run the following Bash commands:
+The following commands pull the floating `latest` images; these tags are not tied to `f4fv1.0`. Verify that the images contain version 1 before using them:
 
 ```
 docker pull qbioturin/forge4flame
 docker pull qbioturin/flamegpu2
 ```
-An alternative method for downloading Docker images is via F4F, provided that the user has installed the R package for installation instructions):
+Alternatively, after installing F4F, use its packaged container list (this also pulls the floating `latest` tags):
 ```r
 library(FORGE4FLAME)
 FORGE4FLAME::downloadContainers()
