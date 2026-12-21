@@ -44,7 +44,10 @@ install_github("https://github.com/qBioTurin/FORGE4FLAME")
 ### Dependencies
 F4F is implemented in R Shiny. It requires several CRAN packages to operate: 
 ```
-shinydashboard, shinyjs, jsonlite, dplyr, shinythemes, colourpicker, glue, readr, zip, sortable, shinyalert, shinybusy, shinyBS, stringr, ggplot2, tidyr, DT, shiny, shinyWidgets, shinyFiles, htmltools, bslib, lubridate, sf, purrr, shinyjqui, plotly, magick, av, png, abind, ggpubr, DBI, duckdb, digest, callr.
+shinydashboard, shinyjs, jsonlite, dplyr, shinythemes, colourpicker, glue, readr, zip, sortable,
+shinyalert, shinybusy, shinyBS, stringr, ggplot2, tidyr, DT, shiny, shinyWidgets, shinyFiles,
+htmltools, bslib, lubridate, sf, purrr, shinyjqui, plotly, magick, av, png, abind, ggpubr, DBI,
+duckdb, digest, callr.
 ```
 These packages are automatically installed. Furthermore, it also requires the EBImage and the EBImageExtra packages. The user must install these packages manually using the following R commands:
 
@@ -172,14 +175,12 @@ docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/T
 #############################################################
 # Executing n runs without using the FLAMEGPU2 3D visualization:
 
-docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results
-qbioturin/flamegpu2:v2.0 /usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm_ensemble.sh -expdir NameOfTheModel"
+docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results qbioturin/flamegpu2:v2.0 /usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm_ensemble.sh -expdir NameOfTheModel"
 
 #############################################################
 # Executing sensitivity analysis:
 
-docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results
-qbioturin/flamegpu2:v2.0 /usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm_sensitivity_ensemble.sh -expdir NameOfTheModel"
+docker run --user $UID:$UID --rm --gpus all --runtime nvidia -v /Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel:/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/resources/f4f/NameOfTheModel -v $(pwd):/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/flamegpu2_results qbioturin/flamegpu2:v2.0 /usr/bin/bash -c "/home/docker/flamegpu2/FLAMEGPU-FORGE4FLAME/abm_sensitivity_ensemble.sh -expdir NameOfTheModel"
 ```
 
 In particular, `/Absolute/Path/To/The/Directory/With/The/Model/NameOfTheModel` represents the absolute path to the local directory that contains the model to run (the JSON and the RDs files). For sensitivity analysis, the directory should contain the unzipped directory downloaded through F4F. These files will be saved in a
