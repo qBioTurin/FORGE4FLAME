@@ -45,16 +45,16 @@ install_github("qBioTurin/FORGE4FLAME@f4fv1.0")
 F4F's R package dependencies are listed in [DESCRIPTION](./DESCRIPTION). Install the non-CRAN packages EBImage and EBImageExtra before installing F4F:
 
 ```r
-if (!requireNamespace ("BiocManager" , quietly = TRUE))
+if(!requireNamespace("BiocManager" , quietly = TRUE))
   install.packages("BiocManager")
 
-BiocManager::install ("EBImage")
+BiocManager::install("EBImage")
 
-if(!requireNamespace ("remotes" , quietly = TRUE))
-  install.packages ( "remotes")
+if(!requireNamespace("remotes" , quietly = TRUE))
+  install.packages( "remotes")
 
-library (remotes)
-install_github ("ornelles/EBImageExtra")
+library(remotes)
+install_github("ornelles/EBImageExtra")
 ```
 
 ### FLAMEGPU2 
