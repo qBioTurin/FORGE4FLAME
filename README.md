@@ -42,26 +42,21 @@ install_github("qBioTurin/FORGE4FLAME")
 ```
 
 ### Dependencies
-F4F is implemented in R Shiny. It requires several CRAN packages to operate: 
-```
-shinydashboard, shinyjs, jsonlite, dplyr, shinythemes, colourpicker, glue, readr, zip, sortable,
-shinyalert, shinybusy, shinyBS, stringr, ggplot2, tidyr, DT, shiny, shinyWidgets, shinyFiles,
-htmltools, bslib, lubridate, sf, purrr, shinyjqui, plotly, magick, av, png, abind, ggpubr, DBI,
-duckdb, digest, callr.
-```
-These packages are installed as package dependencies. The non-CRAN packages EBImage, EBImageExtra and emoGG must be installed separately:
+F4F's R package dependencies are listed in [DESCRIPTION](./DESCRIPTION). Install the non-CRAN packages EBImage, EBImageExtra, and emoGG before installing F4F:
 
 ```r
-if (!requireNamespace("BiocManager", quietly = TRUE))
-  install.packages("BiocManager")
-
+if(!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+  
 BiocManager::install("EBImage")
 
-if (!requireNamespace("remotes", quietly = TRUE))
-  install.packages("remotes")
 
-remotes::install_github("ornelles/EBImageExtra")
-remotes::install_github("dill/emoGG")
+if(!requireNamespace("remotes", quietly = TRUE))
+    install.packages("remotes")
+    
+library(remotes)
+install_github("ornelles/EBImageExtra")
+install_github("dill/emoGG")
 ```
 
 ### FLAMEGPU2 
